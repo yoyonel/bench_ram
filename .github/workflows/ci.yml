@@ -63,11 +63,11 @@ jobs:
       - name: Verify toolchains
         run: |
           docker run --rm bench_ram:ci bash -c '
-            for cmd in gcc g++ python3 ruby perl php lua java node go rustc zig nim v bun; do
+            for cmd in gcc g++ gdc python3 ruby perl php lua java node go rustc zig nim v bun c3c odin mojo; do
               command -v "$cmd" >/dev/null 2>&1 || { echo "✗ $cmd MISSING"; exit 1; }
               echo "✓ $cmd"
             done
-            echo "=== All 15 toolchains OK ==="
+            echo "=== All 19 toolchains OK ==="
           '
 
       - name: RAM benchmark (n=1, with export)
@@ -113,8 +113,8 @@ jobs:
                   errors.append(f'{f}: missing metadata')
               elif 'results' not in d:
                   errors.append(f'{f}: missing results')
-              elif len(d['results']) < 15:
-                  errors.append(f'{f}: only {len(d[\"results\"])} results (expected 15)')
+              elif len(d['results']) < 19:
+                  errors.append(f'{f}: only {len(d[\"results\"])} results (expected 19)')
               elif expected_key not in d['results'][0]:
                   errors.append(f'{f}: missing key {expected_key}')
               else:
