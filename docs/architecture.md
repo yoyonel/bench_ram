@@ -199,7 +199,7 @@ Les flags de compilation ne s'appliquent pas — l'interprète est déjà compil
 
 ### Pourquoi conteneuriser ?
 
-Le mode natif nécessite l'installation manuelle des 15 toolchains. Selon la distribution, certains langages (Zig, Nim, V, Bun) requièrent des PPA ou des installations manuelles. Le conteneur résout ce problème : une seule commande, résultats reproductibles.
+Le mode natif nécessite l'installation manuelle des 19 toolchains. Selon la distribution, certains langages (Zig, Nim, V, Bun, C3, Odin, Mojo) requièrent des PPA ou des installations manuelles. Le conteneur résout ce problème : une seule commande, résultats reproductibles.
 
 ### Choix de l'image de base : `debian:bookworm-slim`
 
@@ -207,7 +207,7 @@ Le mode natif nécessite l'installation manuelle des 15 toolchains. Selon la dis
 |--------|---------|--------|
 | **Alpine** | Rejeté | musl libc change fondamentalement les mesures RAM (5-10x différence sur malloc/mmap). Le benchmark mesure le runtime, pas la libc. |
 | **Ubuntu** | Possible | Mais plus lourd, pas de valeur ajoutée par rapport à Debian pour ce use-case. |
-| **debian:bookworm-slim** | Retenu | glibc (même mesures que natif), ~80 MB, packages stables, bon support des 15 toolchains. |
+| **debian:bookworm-slim** | Retenu | glibc (même mesures que natif), ~80 MB, packages stables, bon support des 19 toolchains. |
 
 ### Overhead conteneur
 

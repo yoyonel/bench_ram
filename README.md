@@ -22,7 +22,7 @@ Les métriques sont lues directement depuis `/proc/[pid]/status` :
 
 ## Langages supportés
 
-**Compilés :** C, C++, Rust, Go, Zig, Nim, V
+**Compilés :** C, C++, Rust, Go, Zig, Nim, V, C3, D, Odin, Mojo
 **Interprétés :** Python, Node.js, Ruby, PHP, Lua, Perl, Bun
 **JVM :** Java
 
@@ -84,35 +84,38 @@ Compare l'empreinte RAM selon le profil de compilation pour les langages compil�
 ./bench_startup.sh -o results
 
 # Générer un graphique ASCII à partir du dernier export
-just plot-ram
-just plot-startup
+task plot:ram
+task plot:startup
+# ou les deux :
+task plot
 
 # Générer des PNG (nécessite matplotlib)
 pip install matplotlib
-just plot-png
+task plot:png
 ```
 
 ## Exécution en conteneur (Docker / Podman)
 
-L'ensemble des 15 toolchains est pré-installé dans une image Docker basée sur `debian:bookworm-slim`. Aucune installation locale n'est requise.
+L'ensemble des 19 toolchains est pré-installé dans une image Docker basée sur `debian:bookworm-slim`. Aucune installation locale n'est requise.
 
 ```bash
 # Construire l'image (automatique au premier run)
-just container-build
+task container:build
 
 # Benchmarks
-just container-ram               # RAM uniquement
-just container-startup           # Startup uniquement
-just container-compare           # Comparatif debug/release/static/stripped
-just container-all               # Les 3 benchmarks
-just container-all -- -n 3       # Avec options (3 runs)
+task container:ram               # RAM uniquement
+task container:startup           # Startup uniquement
+task container:compare           # Comparatif debug/release/static/stripped
+task container:all               # Les 3 benchmarks
+task container:all -- -n 3       # Avec options (3 runs)
 
 # Export des résultats dans results/
-just container-export
+task container:export
 
 # Outils
-just container-langs             # Versions des toolchains dans l'image
-just container-shell             # Shell interactif dans le conteneur
+task container:langs             # Versions des toolchains dans l'image
+task container:shell             # Shell interactif dans le conteneur
+task container:test              # Suite de tests de non-régression (14 tests)
 ```
 
 L'image utilise **glibc** (pas musl/Alpine) pour que les mesures RAM soient identiques à celles en natif. Le runtime est auto-détecté (Podman prioritaire, puis Docker). Voir [docs/containerization.md](docs/containerization.md) pour l'analyse détaillée.
@@ -169,7 +172,7 @@ Les résultats sont triés par **RssAnon croissant** (le plus léger en premier)
 - Linux (nécessite `/proc/[pid]/status`)
 - Bash 4+
 - **Mode natif :** les compilateurs/interprètes des langages à tester
-- **Mode conteneur :** Docker ou Podman (les 15 toolchains sont dans l'image)
+- **Mode conteneur :** Docker ou Podman (les 19 toolchains sont dans l'image)
 
 ## Structure du projet
 
@@ -178,8 +181,8 @@ bench_ram/
 ├── bench_ram.sh          # Benchmark RAM (principal)
 ├── bench_startup.sh      # Benchmark temps de démarrage
 ├── bench_compare.sh      # Comparatif debug/release/static/stripped
-├── Justfile              # Tâches (just --list pour voir les recettes)
-├── Dockerfile            # Image multi-toolchains (15 langages)
+├── Taskfile.yml          # Définition des tâches go-task (task --list pour voir les tâches)
+├── Dockerfile            # Image multi-toolchains (19 langages)
 ├── .dockerignore         # Exclusions pour le build context
 ├── VERSION               # Version semver du projet
 ├── lib/
@@ -191,7 +194,11 @@ bench_ram/
 ├── scripts/
 │   ├── container.sh      # Orchestration Docker/Podman
 │   ├── test_container.sh # Tests de non-régression conteneur
-│   └── plot.py           # Génération de graphiques (ASCII ou PNG via matplotlib)
+│   ├── plot.py           # Moteur de génération graphique matplotlib
+│   ├── plot_latest.sh    # Découverte du dernier export et affichage ASCII/PNG
+│   ├── list_langs.sh     # Liste des toolchains installées sur l'hôte
+│   ├── check_exec.sh     # Vérification des permissions d'exécution
+│   └── tree.sh           # Affichage de l'arborescence propre
 ├── langs/                # Un fichier par langage (RAM + startup + compare)
 │   ├── c.sh
 │   ├── cpp.sh
@@ -211,25 +218,42 @@ bench_ram/
 
 ## Développement
 
-### Lint & format
+### Lint & format (Shell + Python)
+
+* **Shell** : `shellcheck` (analyse statique) + `shfmt` (formatage, indent 4, binary ops).
+* **Python** : `ruff` via `uv` (linter ultra-rapide + formatage PEP 8).
 
 ```bash
-just lint          # Analyse statique (shellcheck)
-just format-check  # Vérification du formatage (shfmt, pas de modification)
-just format        # Auto-formatage en place
-just ci            # lint + format-check
+# Analyse statique (lint)
+task check:lint:sh   # Shell uniquement (shellcheck)
+task check:lint:py   # Python uniquement (ruff check via uv)
+task check:lint      # Tout analyser (Shell + Python)
+
+# Vérification du formatage (format-check)
+task check:format:sh # Shell uniquement (shfmt -d)
+task check:format:py # Python uniquement (ruff format --check)
+task check:format    # Tout vérifier (Shell + Python)
+
+# Auto-formatage in-place
+task format:sh       # Formater les scripts Shell
+task format:py       # Formater les scripts Python
+task format:all      # Tout auto-formater (alias: task format)
+
+# CI complète
+task check:ci        # Exécute lint + format-check sur tout le projet
 ```
 
 Les mêmes vérifications tournent automatiquement :
 - **Pre-commit hooks** : bloquent le commit si lint/format échoue
 - **GitHub Actions** : sur push/PR vers master/main
 
-### Recettes utilitaires
+### Utilitaires
 
 ```bash
-just langs         # Liste les toolchains installés/manquants avec versions
-just check         # Vérifie que les scripts sont exécutables
-just tree          # Affiche la structure du projet
+task check:langs     # Liste les toolchains installés/manquants avec versions
+task check:exec      # Vérifie que les scripts sont exécutables
+task check:tree      # Affiche la structure du projet
+task check:version   # Affiche la version du projet
 ```
 
 ## Ajouter un langage

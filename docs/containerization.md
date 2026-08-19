@@ -80,7 +80,7 @@ Versions exactes de chaque toolchain figées dans le Dockerfile. Tout le monde o
 Possibilité de comparer Python 3.11 vs 3.12 vs 3.13, GCC 12 vs 13 vs 14, etc.
 
 ### Isolation du host
-Plus besoin d'installer 15 toolchains sur la machine. Un `docker build` et tout est prêt.
+Plus besoin d'installer 19 toolchains sur la machine. Un `docker build` et tout est prêt.
 
 ### CI/CD
 Le benchmark peut tourner en CI (GitHub Actions) avec des résultats reproductibles.
