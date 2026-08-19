@@ -11,7 +11,6 @@ Usage:
 import argparse
 import csv
 import sys
-from pathlib import Path
 
 
 def read_csv(path):
@@ -54,7 +53,7 @@ def plot_matplotlib(labels, values, unit, title, output):
         )
         sys.exit(1)
 
-    fig, ax = plt.subplots(figsize=(10, max(4, len(labels) * 0.5)))
+    _fig, ax = plt.subplots(figsize=(10, max(4, len(labels) * 0.5)))
     colors = []
     for v in values:
         if v < 500:
@@ -105,9 +104,7 @@ def main():
         title = "Startup Time (µs)"
     elif bench_type == "compare":
         labels = [r["language"] for r in rows]
-        values = [
-            int(r["release_kb"]) if r["release_kb"] != "N/A" else 0 for r in rows
-        ]
+        values = [int(r["release_kb"]) if r["release_kb"] != "N/A" else 0 for r in rows]
         unit = "kB"
         title = "RAM Footprint — Release Profile (kB)"
     else:
