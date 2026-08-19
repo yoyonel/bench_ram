@@ -10,7 +10,13 @@ IMAGE_TAG="$(cat "$SCRIPT_DIR/VERSION")"
 
 # ── Detect container runtime ────────────────────────────────
 detect_runtime() {
-    if command -v podman >/dev/null 2>&1; then
+    if [[ -n "${CONTAINER_RUNTIME:-}" ]]; then
+        echo "$CONTAINER_RUNTIME"
+    elif command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+        echo "docker"
+    elif command -v podman >/dev/null 2>&1 && podman info >/dev/null 2>&1; then
+        echo "podman"
+    elif command -v podman >/dev/null 2>&1; then
         echo "podman"
     elif command -v docker >/dev/null 2>&1; then
         echo "docker"
@@ -112,6 +118,7 @@ case "$CMD" in
         run_shell
         ;;
     langs)
+        # shellcheck disable=SC2016
         run_container bash -c '
             echo "Langage      | Commande     | Version"
             echo "-------------|--------------|--------"

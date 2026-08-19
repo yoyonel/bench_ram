@@ -107,10 +107,10 @@ if [[ -n "$CSV" ]]; then
         fail "CSV header mismatch"
     fi
     data_lines=$(grep -cv '^#\|^language' "$CSV" || true)
-    if [[ "$data_lines" -ge 15 ]]; then
-        pass "CSV has $data_lines data rows (>= 15 languages)"
+    if [[ "$data_lines" -ge 19 ]]; then
+        pass "CSV has $data_lines data rows (>= 19 languages)"
     else
-        fail "CSV has only $data_lines data rows (expected >= 15)"
+        fail "CSV has only $data_lines data rows (expected >= 19)"
     fi
 else
     fail "No RAM CSV export found"
@@ -128,7 +128,7 @@ m = d['metadata']
 assert m['environment'] == 'container', f'environment={m[\"environment\"]}'
 assert 'container_image' in m, 'no container_image'
 assert 'container_runtime' in m, 'no container_runtime'
-assert len(d['results']) >= 15, f'only {len(d[\"results\"])} results'
+assert len(d['results']) >= 19, f'only {len(d[\"results\"])} results'
 " 2>&1; then
         pass "JSON has metadata + results structure (container)"
     else
@@ -150,15 +150,15 @@ fi
 
 echo ""
 
-# ── T4: All 15 languages produce results ────────────────────
+# ── T4: All 19 languages produce results ────────────────────
 echo "--- [T4] Language completeness in container"
 
 out=$(./scripts/container.sh ram -n 1 2>&1)
 count=$(echo "$out" | grep -c '✓' || true)
-if [[ "$count" -ge 15 ]]; then
-    pass "RAM benchmark: $count/15 languages completed"
+if [[ "$count" -ge 19 ]]; then
+    pass "RAM benchmark: $count/19 languages completed"
 else
-    fail "RAM benchmark: only $count/15 languages completed"
+    fail "RAM benchmark: only $count/19 languages completed"
 fi
 
 echo ""
