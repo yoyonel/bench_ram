@@ -1,7 +1,7 @@
 # bench_ram — Multi-toolchain benchmark image
 # Base: debian:bookworm-slim (glibc) — see docs/containerization.md for rationale
 #
-# Provides all 15 language toolchains needed by bench_ram.
+# Provides all 19 language toolchains needed by bench_ram.
 # Usage:
 #   docker build -t bench_ram .
 #   docker run --rm -v "$PWD:/bench:ro" -v "$PWD/results:/bench/results" bench_ram ./bench_ram.sh
@@ -15,6 +15,8 @@ ARG ZIG_VERSION=0.13.0
 ARG NIM_VERSION=2.0.8
 ARG VLANG_VERSION=0.5.1
 ARG BUN_VERSION=1.1.18
+ARG C3_VERSION=0.8.3
+ARG ODIN_VERSION=dev-2026-08
 ARG NODE_MAJOR=20
 
 # ── Stage: apt packages ─────────────────────────────────────
@@ -22,10 +24,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean && \
     apt-get update && apt-get install -y --no-install-recommends \
-        # Build essentials
-        ca-certificates curl unzip xz-utils \
-        # C / C++
-        gcc g++ libc6-dev \
+        # Build essentials & linkers
+        ca-certificates curl unzip xz-utils clang \
+        # C / C++ / D
+        gcc g++ gdc libc6-dev \
         # Python
         python3 \
         # Ruby
@@ -79,10 +81,27 @@ RUN curl -fsSL "https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERS
     chmod +x /usr/local/bin/bun && \
     rm -rf /tmp/bun*
 
+# ── Stage: C3 ────────────────────────────────────────────────
+RUN curl -fsSL "https://github.com/c3lang/c3c/releases/download/v${C3_VERSION}/c3-linux-static.tar.gz" \
+    | tar -xz -C /usr/local && \
+    ln -s /usr/local/c3/c3c /usr/local/bin/c3c
+
+# ── Stage: Odin ──────────────────────────────────────────────
+RUN mkdir -p /usr/local/odin && \
+    curl -fsSL "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-linux-amd64-${ODIN_VERSION}.tar.gz" \
+    | tar -xz -C /usr/local/odin --strip-components=1 && \
+    ln -s /usr/local/odin/odin /usr/local/bin/odin
+
+# ── Stage: Mojo (via pixi) ───────────────────────────────────
+RUN curl -fsSL https://pixi.sh/install.sh | bash && \
+    /root/.pixi/bin/pixi global install --channel https://conda.modular.com/max/ --channel conda-forge mojo
+ENV PATH="/root/.pixi/bin:${PATH}"
+
 # ── Verification ─────────────────────────────────────────────
 RUN echo "=== Toolchain verification ===" && \
     gcc --version | head -1 && \
     g++ --version | head -1 && \
+    gdc --version | head -1 && \
     python3 --version && \
     ruby --version && \
     perl --version | grep version && \
@@ -96,6 +115,9 @@ RUN echo "=== Toolchain verification ===" && \
     nim --version 2>&1 | head -1 && \
     v --version && \
     bun --version && \
-    echo "=== All 15 toolchains OK ==="
+    c3c --version | head -1 && \
+    odin version && \
+    mojo --version && \
+    echo "=== All 19 toolchains OK ==="
 
 WORKDIR /bench

@@ -1,0 +1,230 @@
+# https://taskfile.dev
+version: '3'
+
+tasks:
+  default:
+    desc: "Afficher la liste des tâches disponibles"
+    cmds:
+      - task --list-all
+    silent: true
+
+  # ─── Benchmarks natifs ──────────────────────────────────────
+
+  bench:ram:
+    desc: "Lancer le benchmark RAM (boucle infinie, métrique RssAnon)"
+    aliases: [ram]
+    cmds:
+      - ./bench_ram.sh {{.CLI_ARGS}}
+
+  bench:startup:
+    desc: "Lancer le benchmark du temps de démarrage (exit immédiat)"
+    aliases: [startup]
+    cmds:
+      - ./bench_startup.sh {{.CLI_ARGS}}
+
+  bench:compare:
+    desc: "Lancer le benchmark comparatif de profils (debug/release/static/stripped)"
+    aliases: [compare]
+    cmds:
+      - ./bench_compare.sh {{.CLI_ARGS}}
+
+  bench:all:
+    desc: "Exécuter les 3 benchmarks séquentiellement en natif"
+    aliases: [all]
+    cmds:
+      - task: bench:ram
+      - task: bench:startup
+      - task: bench:compare
+
+  bench:quick:
+    desc: "Exécuter un benchmark rapide (1 seule itération par langage)"
+    aliases: [quick]
+    cmds:
+      - ./bench_ram.sh -n 1
+
+  bench:precise:
+    desc: "Exécuter un benchmark précis (10 itérations par langage)"
+    aliases: [precise]
+    cmds:
+      - ./bench_ram.sh -n 10
+
+  bench:optlevels:
+    desc: "Comparer les niveaux d'optimisation compilateurs (-O0 vs -O2 vs -O3)"
+    aliases: [optlevels]
+    cmds:
+      - echo "═══ -O0 (sans optimisation) ═══"
+      - ./bench_ram.sh -n 3 -f "-O0"
+      - echo ""
+      - echo "═══ -O2 (optimisation release par défaut) ═══"
+      - ./bench_ram.sh -n 3 -f "-O2"
+      - echo ""
+      - echo "═══ -O3 (optimisation agressive) ═══"
+      - ./bench_ram.sh -n 3 -f "-O3"
+
+  bench:export:
+    desc: "Exécuter et exporter les résultats des 3 benchmarks dans results/"
+    aliases: [export]
+    cmds:
+      - ./bench_ram.sh -o results {{.CLI_ARGS}}
+      - ./bench_startup.sh -o results {{.CLI_ARGS}}
+      - ./bench_compare.sh -o results {{.CLI_ARGS}}
+
+  # ─── Exécution en conteneur ─────────────────────────────────
+
+  container:build:
+    desc: "Construire l'image Docker multi-toolchains (19 langages)"
+    cmds:
+      - ./scripts/container.sh build
+
+  container:ram:
+    desc: "Lancer le benchmark RAM dans le conteneur"
+    cmds:
+      - ./scripts/container.sh ram {{.CLI_ARGS}}
+
+  container:startup:
+    desc: "Lancer le benchmark temps de démarrage dans le conteneur"
+    cmds:
+      - ./scripts/container.sh startup {{.CLI_ARGS}}
+
+  container:compare:
+    desc: "Lancer le benchmark comparatif dans le conteneur"
+    cmds:
+      - ./scripts/container.sh compare {{.CLI_ARGS}}
+
+  container:all:
+    desc: "Lancer les 3 benchmarks dans le conteneur"
+    cmds:
+      - ./scripts/container.sh all {{.CLI_ARGS}}
+
+  container:export:
+    desc: "Lancer et exporter les 3 benchmarks depuis le conteneur vers results/"
+    cmds:
+      - ./scripts/container.sh export {{.CLI_ARGS}}
+
+  container:langs:
+    desc: "Lister les versions des toolchains installées dans le conteneur"
+    cmds:
+      - ./scripts/container.sh langs
+
+  container:shell:
+    desc: "Ouvrir un shell interactif bash dans le conteneur"
+    cmds:
+      - ./scripts/container.sh shell
+
+  container:test:
+    desc: "Exécuter la suite de tests de non-régression du conteneur"
+    cmds:
+      - ./scripts/test_container.sh
+
+  # ─── Visualisation & Graphiques ─────────────────────────────
+
+  plot:all:
+    desc: "Générer les graphiques ASCII pour RAM et startup"
+    aliases: [plot]
+    cmds:
+      - ./scripts/plot_latest.sh all
+
+  plot:ram:
+    desc: "Générer le graphique ASCII du dernier export RAM"
+    cmds:
+      - ./scripts/plot_latest.sh ram
+
+  plot:startup:
+    desc: "Générer le graphique ASCII du dernier export startup"
+    cmds:
+      - ./scripts/plot_latest.sh startup
+
+  plot:png:
+    desc: "Générer les graphiques PNG dans results/ (nécessite matplotlib)"
+    cmds:
+      - ./scripts/plot_latest.sh png
+
+  # ─── Linting (Analyse statique) ─────────────────────────────
+
+  check:lint:sh:
+    desc: "Analyser les scripts Shell avec shellcheck"
+    cmds:
+      - shellcheck bench_ram.sh bench_startup.sh bench_compare.sh lib/*.sh langs/*.sh scripts/*.sh
+
+  check:lint:py:
+    desc: "Analyser les scripts Python avec Ruff (via uv)"
+    cmds:
+      - uv run ruff check scripts/
+
+  check:lint:
+    desc: "Analyser tous les scripts (Shell + Python)"
+    aliases: [lint]
+    cmds:
+      - task: check:lint:sh
+      - task: check:lint:py
+
+  # ─── Format Check (Vérification sans modifier) ──────────────
+
+  check:format:sh:
+    desc: "Vérifier le formatage Shell avec shfmt (sans modification)"
+    cmds:
+      - shfmt -d -i 4 -bn -ci bench_ram.sh bench_startup.sh bench_compare.sh lib/*.sh langs/*.sh scripts/*.sh
+
+  check:format:py:
+    desc: "Vérifier le formatage Python avec Ruff (sans modification)"
+    cmds:
+      - uv run ruff format --check scripts/
+
+  check:format:
+    desc: "Vérifier le formatage de tous les scripts (Shell + Python)"
+    aliases: [format-check]
+    cmds:
+      - task: check:format:sh
+      - task: check:format:py
+
+  # ─── CI & Utilitaires de contrôle ───────────────────────────
+
+  check:ci:
+    desc: "Exécuter toutes les vérifications de qualité CI (lint + format-check)"
+    aliases: [ci]
+    cmds:
+      - task: check:lint
+      - task: check:format
+
+  check:exec:
+    desc: "Vérifier les permissions d'exécution de tous les scripts"
+    aliases: [check]
+    cmds:
+      - ./scripts/check_exec.sh
+
+  check:langs:
+    desc: "Lister les langages supportés et leur disponibilité sur l'hôte"
+    aliases: [langs]
+    cmds:
+      - ./scripts/list_langs.sh
+
+  check:tree:
+    desc: "Afficher l'arborescence propre du projet"
+    aliases: [tree]
+    cmds:
+      - ./scripts/tree.sh
+
+  check:version:
+    desc: "Afficher la version actuelle du projet"
+    aliases: [version]
+    cmds:
+      - cat VERSION
+
+  # ─── Formatage in-place ─────────────────────────────────────
+
+  format:sh:
+    desc: "Auto-formater les scripts Shell en place (shfmt)"
+    cmds:
+      - shfmt -w -i 4 -bn -ci bench_ram.sh bench_startup.sh bench_compare.sh lib/*.sh langs/*.sh scripts/*.sh
+
+  format:py:
+    desc: "Auto-formater les scripts Python en place (Ruff via uv)"
+    cmds:
+      - uv run ruff format scripts/
+
+  format:all:
+    desc: "Auto-formater tous les scripts Shell et Python en place"
+    aliases: [format, format:fix]
+    cmds:
+      - task: format:sh
+      - task: format:py
